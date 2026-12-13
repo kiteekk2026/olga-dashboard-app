@@ -1,18 +1,21 @@
-import Form from '@/app/ui/customers/edit-form';
+import Form from '@/app/ui/invoices/edit-form';
 import Breadcrumbs from '@/app/ui/invoices/breadcrumbs';
-import { fetchCustomerById } from '@/app/lib/data';
+import { fetchInvoiceById, fetchCustomers } from '@/app/lib/data';
 import { notFound } from 'next/navigation';
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Edit Customer',
+  title: 'Edit Invoice',
 };
 
 export default async function Page(props: { params: Promise<{ id: string }> }) {
   const { id } = await props.params;
-  const customer = await fetchCustomerById(id);
+  const [invoice, customers] = await Promise.all([
+    fetchInvoiceById(id),
+    fetchCustomers(),
+  ]);
 
-  if (!customer) {
+  if (!invoice) {
     notFound();
   }
 
@@ -20,15 +23,15 @@ export default async function Page(props: { params: Promise<{ id: string }> }) {
     <main>
       <Breadcrumbs
         breadcrumbs={[
-          { label: 'Customers', href: '/dashboard/customers' },
+          { label: 'Invoices', href: '/dashboard/invoices' },
           {
-            label: 'Edit Customer',
-            href: `/dashboard/customers/${id}/edit`,
+            label: 'Edit Invoice',
+            href: `/dashboard/invoices/${id}/edit`,
             active: true,
           },
         ]}
       />
-      <Form customer={customer} />
+      <Form invoice={invoice} customers={customers} />
     </main>
   );
 }

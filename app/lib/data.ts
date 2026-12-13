@@ -14,16 +14,17 @@ const sql = postgres(process.env.POSTGRES_URL!, { ssl: process.env.POSTGRES_URL?
 
 export async function fetchRevenue() {
   try {
-    // Artificially delay a response for demo purposes.
-    // Don't do this in production :)
-
-    // console.log('Fetching revenue data...');
-    // await new Promise((resolve) => setTimeout(resolve, 3000));
-
-    const data = await sql<Revenue[]>`SELECT * FROM revenue`;
-
-    // console.log('Data fetch completed after 3 seconds.');
-
+    const data = await sql<Revenue[]>`
+    SELECT to_char(s.m, 'Mon') AS month,
+           COALESCE(r.revenue, 0) AS revenue
+    FROM generate_series(
+           (SELECT MAX(month_start) FROM revenue) - INTERVAL '11 months',
+           (SELECT MAX(month_start) FROM revenue),
+           INTERVAL '1 month'
+         ) AS s(m)
+    LEFT JOIN revenue r ON r.month_start = s.m::date
+    ORDER BY s.m
+  `;
     return data;
   } catch (error) {
     console.error('Database Error:', error);
